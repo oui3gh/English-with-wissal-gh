@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>English Corner</title>
+<meta name="claude:search" content="English Corner is a study site for English students: lesson summaries, YouTube videos, teacher lessons, quizzes per lesson, and a voice and text chat in English that corrects mistakes. Arabic interface.">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1d2530;--mute:#646d7a;--acc:#1f6f5c;--on:#fff;--line:#e2ddd3;--ok:#1c7c3f;--no:#b3362c}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--card:#1b2129;--ink:#e8e6e1;--mute:#9aa3af;--acc:#5cc2a6;--on:#0d1512;--line:#2d3541;--ok:#6fd18f;--no:#ff8a80}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,sans-serif}[hidden]{display:none!important}
+main{max-width:640px;margin:auto;padding:16px}h1{color:var(--acc);margin:.2em 0}h2{margin:.4em 0}
+button,textarea,a.big{font:inherit;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);padding:12px;cursor:pointer}
+.big{display:block;width:100%;margin:10px 0;text-align:start;text-decoration:none}.big small{display:block;color:var(--mute)}
+.go{background:var(--acc);color:var(--on);border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;margin:10px 0}
+.hero{text-align:center;padding-top:18vh}.en{direction:ltr;text-align:left;unicode-bidi:plaintext}
+.opt{display:block;width:100%;margin:6px 0}.right{border:2px solid var(--ok)}.wrong{border:2px solid var(--no)}
+.msg{white-space:pre-wrap;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px;margin:8px 0}.me{background:var(--acc);color:var(--on)}
+textarea{width:100%;direction:ltr}.row{display:flex;gap:8px}.row button{flex:1}
+</style>
+</head>
+<body><main>
+<div class="hero" id="home"><h1>English Corner</h1><p>مكانك لتعلم الإنجليزية: دروس، تمارين، ومحادثة</p><button class="go" id="start" style="min-width:180px">ابدأ</button></div>
+<div id="app" hidden><button id="back">رجوع</button><h2 id="title"></h2><div id="view"></div>
+<div id="chat" hidden>
+<div id="log" aria-live="polite"><div class="msg en">Hi! What would you like to talk about today?</div></div>
+<textarea id="in" rows="2" placeholder="Write in English..."></textarea>
+<div class="row"><button id="mic">تكلم</button><button class="go" id="send">إرسال</button></div>
+<label><input type="checkbox" id="voice" checked> قراءة الرد بصوت</label>
+<p id="note" style="color:var(--mute)">لا تكتب معلومات شخصية.</p>
+</div></div>
+</main>
+<script>
+// ضع هنا رابط Cloudflare Worker
+const WORKER_URL="";
+
+// أضف دروسك هنا. videos: [["العنوان","رابط"]] و teacher: نص درس الأستاذ أو رابط ملف PDF
+const LESSONS=[
+{name:"Present Simple vs Continuous",summary:"Present Simple: habits and facts.\nShe studies every day.\n\nPresent Continuous (am/is/are + -ing): happening now.\nShe is studying now.",videos:[],teacher:"",quiz:[["She ___ English every day.",["study","studies","is studying"],1],["Look! It ___.",["rains","rain","is raining"],2],["They ___ TV now.",["are watching","watch","watches"],0]]},
+{name:"Phonetics: Vowels",summary:"Short /ɪ/ as in ship.\nLong /iː/ as in sheep.\nA diphthong glides between two vowels: /aɪ/ as in my.",videos:[],teacher:"",quiz:[["Which word has a long vowel /iː/?",["sheep","ship","sit"],0],["Which word has the diphthong /aɪ/?",["may","my","me"],1]]},
+{name:"Literary Devices",summary:"Simile: compares using like or as.\nMetaphor: says one thing is another.\nPersonification: gives human qualities to non-humans.",videos:[],teacher:"",quiz:[["\"Time is money\" is a...",["simile","metaphor","personification"],1],["\"The wind whispered\" is...",["personification","simile","metaphor"],0],["\"Brave as a lion\" is a...",["metaphor","personification","simile"],2]]}
+];
+
+const $=i=>document.getElementById(i);
+const el=(t,text,c)=>{const e=document.createElement(t);if(text)e.textContent=text;if(c)e.className=c;return e};
+const btn=(label,sub,fn)=>{const b=el('button',label,'big');if(sub)b.append(el('small',sub));b.onclick=fn;$('view').append(b)};
+let stack=[];
+function show(){const [title,draw]=stack[stack.length-1];$('title').textContent=title;$('view').textContent='';$('chat').hidden=true;draw()}
+const go=(t,d)=>{stack.push([t,d]);show()};
+$('start').onclick=()=>{$('home').hidden=true;$('app').hidden=false;stack=[];go('اختر قسما',menu)};
+$('back').onclick=()=>{speechSynthesis?.cancel();stack.pop();if(stack.length)show();else{$('app').hidden=true;$('home').hidden=false}};
+function menu(){btn('الدروس','ملخصات، فيديوهات، دروس الأستاذ',()=>go('الدروس',lessons));
+btn('التمارين','حسب الدرس الذي تختاره',()=>go('اختر درسا',()=>LESSONS.forEach(l=>btn(l.name,'',()=>go(l.name,()=>quiz(l))))));
+btn('المحادثة اليومية','تكلم أو اكتب في أي موضوع',()=>go('المحادثة',()=>$('chat').hidden=false))}
+function lessons(){[['الملخصات','summary'],['فيديوهات يوتيوب','videos'],['دروس الأستاذ','teacher']].forEach(([n,k])=>btn(n,'',()=>go(n,()=>LESSONS.forEach(l=>btn(l.name,'',()=>go(l.name,()=>content(l,k)))))))}
+const link=(t,u)=>{const a=el('a',t,'big');a.href=u;a.target='_blank';a.rel='noopener';$('view').append(a)};
+function content(l,k){const v=$('view');
+if(k==='summary')v.append(el('div',l.summary,'card en msg'));
+else if(k==='videos'){l.videos.forEach(([t,u])=>link(t,u));link('ابحث في يوتيوب عن هذا الدرس','https://www.youtube.com/results?search_query='+encodeURIComponent(l.name+' English lesson'))}
+else if(/^(https?:\/\/|[\w-]+\.pdf$)/.test(l.teacher))link('افتح درس الأستاذ',l.teacher);
+else v.append(el('div',l.teacher||'لم يضف درس الأستاذ بعد.','card msg'))}
+function quiz(l){let done=0,ok=0;const s=el('p','','card');const up=()=>s.textContent=`النتيجة: ${ok} من ${done} (الأسئلة ${l.quiz.length})`;
+l.quiz.forEach(([q,o,a])=>{const d=el('div','','card en');d.append(el('b',q));o.forEach((t,i)=>{const b=el('button',t,'opt');b.onclick=()=>{const all=d.querySelectorAll('button');all.forEach(x=>x.disabled=true);all[a].className='opt right';if(i===a)ok++;else b.className='opt wrong';done++;up()};d.append(b)});$('view').append(d)});up();$('view').append(s)}
+
+// المحادثة
+const hist=[];let busy=false;
+const add=(t,c)=>{const d=el('div',t,'msg en '+c);$('log').append(d);return d};
+const rules="You are a friendly English conversation partner for a university student. Talk about any appropriate topic they choose. Reply in simple English. If their last message has mistakes, first give short corrections (wrong -> right), then answer and ask one question. Under 100 words, plain text.";
+const samplePromise=window.claude?.use?claude.use('sample'):Promise.resolve(null);
+async function ask(messages){const s=await samplePromise;
+if(s)return (await s([{role:'user',content:rules},{role:'assistant',content:'OK.'},...messages],{cache:false})).text;
+const r=await fetch(WORKER_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages})});
+const j=await r.json();if(!r.ok||!j.text)throw 0;return j.text}
+async function send(){const t=$('in').value.trim();if(!t||busy)return;
+if(!window.claude&&!WORKER_URL){$('note').textContent='المحادثة لم تربط بعد (WORKER_URL فارغ).';return}
+busy=true;add(t,'me');$('in').value='';hist.push({role:'user',content:t});const out=add('...','');
+try{const a=await ask(hist.slice(-9));out.textContent=a;hist.push({role:'assistant',content:a});
+if($('voice').checked&&window.speechSynthesis){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(a.replace(/->/g,', '));u.lang='en-US';u.rate=.9;speechSynthesis.speak(u)}}
+catch(e){hist.pop();$('in').value=t;out.textContent='تعذر الرد، حاول بعد قليل.'}busy=false}
+$('send').onclick=send;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$('mic').onclick=()=>{if(!SR){$('note').textContent='متصفحك لا يدعم الصوت، استعمل Chrome.';return}
+speechSynthesis?.cancel();const r=new SR();r.lang='en-US';$('mic').textContent='أسمعك...';
+r.onresult=e=>{$('in').value=e.results[0][0].transcript;send()};
+r.onerror=()=>$('note').textContent='لم يعمل الميكروفون. اسمح للموقع باستعماله.';
+r.onend=()=>$('mic').textContent='تكلم';try{r.start()}catch(e){}};
+const h=window.claude?.hot;h?.snapshot(()=>({d:$('in').value}));h?.ready?.(s=>{if(s?.d)$('in').value=s.d});
+</script>
+</body></html>
